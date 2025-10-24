@@ -1,0 +1,39 @@
+# Core Web Framework
+fastapi==0.120.0
+uvicorn==0.38.0
+pydantic==2.12.3
+
+# HTTP Clients
+aiohttp==3.13.1
+httpx==0.28.1
+
+# Environment & Configuration
+python-dotenv==1.1.1
+
+# OpenTelemetry (Observability)
+opentelemetry-distro==0.59b0
+opentelemetry-exporter-otlp==1.38.0
+opentelemetry-api==1.38.0
+opentelemetry-sdk==1.38.0
+opentelemetry-instrumentation==0.59b0
+opentelemetry-exporter-otlp-proto-http==1.38.0
+opentelemetry-exporter-otlp-proto-grpc==1.38.0
+opentelemetry-exporter-otlp-proto-common==1.38.0
+opentelemetry-proto==1.38.0
+opentelemetry-semantic-conventions==0.59b0
+
+# Data Storage & Search
+elasticsearch==9.1.1
+
+# AI & ML
+google-generativeai==0.8.5
+
+# MCP (Model Context Protocol)
+modelcontextprotocol==0.1.0
+
+# Data Generation & Testing
+Faker==37.8.0
+
+# Utilities
+tqdm==4.67.1
+urllib3==2.5.0

@@ -264,6 +264,32 @@ def _read_and_chunk_from_file(filepath: str, index_name: str, id_key_in_doc: str
         print(f"[{timestamp}] - Reading '{filepath}': Preparing final batch (Size: {len(current_chunk)} docs).")
         yield from current_chunk
 
+def clear_es_index(es_client: Elasticsearch, index_name: str) -> None:
+    """
+    Clear all documents from an Elasticsearch index.
+    
+    Args:
+        es_client (Elasticsearch): ES client instance
+        index_name (str): ES index name to clear
+    """
+    try:
+        if es_client.indices.exists(index=index_name):
+            # Delete all documents in the index
+            response = es_client.delete_by_query(
+                index=index_name,
+                body={"query": {"match_all": {}}},
+                refresh=True
+            )
+            deleted_count = response.get('deleted', 0)
+            timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            print(f"[{timestamp}] Cleared {deleted_count} documents from index '{index_name}'.")
+        else:
+            timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            print(f"[{timestamp}] Index '{index_name}' does not exist yet. Nothing to clear.")
+    except Exception as e:
+        timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        print(f"[{timestamp}] ERROR: Failed to clear index '{index_name}': {e}")
+
 def ingest_data_to_es(es_client: Elasticsearch, filepath: str, index_name: str, id_field_in_doc: str, 
                      batch_size: Optional[int] = None, timeout: Optional[int] = None) -> None:
     """

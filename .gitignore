@@ -42,3 +42,8 @@ dmypy.json
 *.swp
 *~
 CLAUDE.md
+
+# Environment and credentials (root level)
+variables.env
+set_env.sh
+/venv/
