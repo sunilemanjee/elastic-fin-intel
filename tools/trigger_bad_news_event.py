@@ -19,7 +19,7 @@ from symbols_config import (
 )
 from common_utils import (
     configure_gemini, call_gemini_api, load_prompt_template,
-    create_elasticsearch_client, ingest_data_to_es, clear_file_if_exists,
+    create_elasticsearch_client, ingest_data_to_es, clear_es_index, clear_file_if_exists,
     log_with_timestamp, create_progress_bar, get_current_timestamp
 )
 from symbol_manager import SymbolManager
@@ -168,7 +168,7 @@ def generate_controlled_news_articles(num_specific: int, num_general: int, outpu
             sentiment = random.choice(['positive', 'neutral', 'mixed'])
             prompt = general_news_template.format(
                 SENTIMENT=sentiment,
-                MARKET_EVENT=random.choice(GENERAL_MARKET_EVENTS),
+                GENERAL_MARKET_EVENT=random.choice(GENERAL_MARKET_EVENTS),
                 CURRENT_DATETIME_STRING=current_datetime_str
             )
             generated_data = call_gemini_api(prompt, gemini_model)
@@ -219,7 +219,7 @@ def generate_controlled_reports(num_specific: int, num_thematic: int, output_fil
                 SYMBOL=BAD_EVENT_TARGET_REPORT_SYMBOL,
                 SECTOR=bad_asset_info['sector'],
                 REPORT_TYPE=random.choice(REPORT_TYPES),
-                FOCUS_THEME=BAD_EVENT_REPORT_FOCUS,
+                REPORT_FOCUS=BAD_EVENT_REPORT_FOCUS,
                 SENTIMENT=BAD_EVENT_SENTIMENT,
                 CURRENT_DATETIME_STRING=current_datetime_str
             )
@@ -265,7 +265,7 @@ def generate_controlled_reports(num_specific: int, num_thematic: int, output_fil
                 SYMBOL=symbol,
                 SECTOR=asset_info['sector'],
                 REPORT_TYPE=random.choice(REPORT_TYPES),
-                FOCUS_THEME=random.choice(REPORT_FOCUS_THEMES),
+                REPORT_FOCUS=random.choice(REPORT_FOCUS_THEMES),
                 SENTIMENT=sentiment,
                 CURRENT_DATETIME_STRING=current_datetime_str
             )
@@ -298,7 +298,7 @@ def generate_controlled_reports(num_specific: int, num_thematic: int, output_fil
             prompt = thematic_report_template.format(
                 THEME_INDUSTRY=random.choice(THEME_INDUSTRIES),
                 SENTIMENT=sentiment,
-                FOCUS_THEME=random.choice(REPORT_FOCUS_THEMES),
+                FINDINGS_OUTLOOK=random.choice(REPORT_FOCUS_THEMES),
                 CURRENT_DATETIME_STRING=current_datetime_str
             )
             generated_data = call_gemini_api(prompt, gemini_model)
@@ -334,6 +334,7 @@ if __name__ == "__main__":
     DO_GENERATE_REPORTS = True
     DO_INGEST_NEWS = True
     DO_INGEST_REPORTS = True
+    DO_CLEAR_INDICES = True  # Clear existing documents from indices before ingestion
 
     # 1. Validate configuration
     is_valid, errors = validate_config()
@@ -394,7 +395,15 @@ if __name__ == "__main__":
             print(f"ERROR: Could not connect to Elasticsearch: {e}")
             raise
 
-    # 6. Ingest Data into Elasticsearch (if enabled)
+    # 6. Clear Elasticsearch indices (if enabled)
+    if DO_CLEAR_INDICES and (DO_INGEST_NEWS or DO_INGEST_REPORTS):
+        log_with_timestamp("--- Clearing Elasticsearch Indices ---")
+        if DO_INGEST_NEWS:
+            clear_es_index(es_client, NEWS_INDEX)
+        if DO_INGEST_REPORTS:
+            clear_es_index(es_client, REPORTS_INDEX)
+    
+    # 7. Ingest Data into Elasticsearch (if enabled)
     if DO_INGEST_NEWS:
         log_with_timestamp("--- Ingesting Controlled News Articles ---")
         ingest_data_to_es(es_client, GENERATED_NEWS_FILE, NEWS_INDEX, "article_id")
